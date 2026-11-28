@@ -23,6 +23,7 @@ const tabs = [
   ["Overview", LayoutDashboard],
   ["Lead register", Users],
   ["Prospects", Search],
+  ["Email approvals", Mail],
   ["Executions", Workflow],
   ["Error desk", ShieldAlert],
   ["Settings", Settings],
@@ -465,6 +466,26 @@ export default function Dashboard() {
                 <p className="footer-note">OpenStreetMap data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
               </section>
             </>
+          )}
+          {tab === "Email approvals" && (
+            <section className="panel">
+              <div className="section-heading"><div><h3>Review follow-up emails</h3><p>Each email is sent only after you review and approve that exact draft.</p></div><button className="secondary" disabled={loading} onClick={refresh}><RefreshCw size={16} /> Refresh</button></div>
+              <p className="footer-note">Review recipient and content carefully. Honor opt-outs and replies before approving; automatic suppression is not configured.</p>
+              {(data?.approvals || []).map((draft: any) => (
+                <article className="incident" key={draft.draft_id}>
+                  <Mail size={20} />
+                  <div style={{flex: 1, minWidth: 0}}>
+                    <h4>{draft.business_name || 'Prospect'} · {draft.state}</h4>
+                    <p><strong>To:</strong> {draft.recipient}</p>
+                    <p><strong>Subject:</strong> {draft.subject}</p>
+                    <p style={{whiteSpace:'pre-wrap', overflowWrap:'anywhere'}}>{draft.body}</p>
+                    {draft.state === 'sending' && <p>Send outcome is not confirmed. Check Gmail Sent before taking further action.</p>}
+                    {draft.state === 'pending' && <button className="primary" disabled={busy || !data?.main?.active} onClick={() => action('/api/approve-email', {draft_id:draft.draft_id,recipient:draft.recipient,subject:draft.subject,body:draft.body}, `Approve and send this exact email to ${draft.recipient}?`)}>Approve and send</button>}
+                  </div>
+                </article>
+              ))}
+              {!data?.approvals?.length && <div className="empty"><Mail /><h3>No emails awaiting review</h3><p>Prospects with an email address may generate a draft.</p></div>}
+            </section>
           )}
           {tab === "Lead register" && (
             <section className="panel">

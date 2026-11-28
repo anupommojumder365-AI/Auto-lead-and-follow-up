@@ -273,7 +273,7 @@ export default function Dashboard() {
             </div>
             <button className="primary" onClick={() => setModal(true)}>
               <Plus size={18} />
-              New lead
+              Run workflow with a lead
             </button>
           </div>
           {error && (
@@ -756,8 +756,8 @@ export default function Dashboard() {
           >
             <div className="section-heading">
               <div>
-                <p className="eyebrow">LEAD INTAKE</p>
-                <h2 id="lead-title">Start a conversation.</h2>
+                <p className="eyebrow">MANUAL WORKFLOW RUN</p>
+                <h2 id="lead-title">Run with a lead.</h2>
               </div>
               <button
                 className="icon"
@@ -768,8 +768,8 @@ export default function Dashboard() {
               </button>
             </div>
             <p className="muted">
-              Submitting runs your published workflow and may send emails or
-              create CRM records.
+              Enter a lead to start the workflow. It may send emails or create CRM records.
+              This does not search for new leads automatically.
             </p>
             <form
               onSubmit={async (e) => {
@@ -813,7 +813,7 @@ export default function Dashboard() {
                 <textarea name="notes" rows={3} />
               </label>
               <button className="primary" disabled={busy}>
-                {busy ? "Submitting…" : "Submit lead"}
+                {busy ? "Starting…" : "Start workflow"}
               </button>
             </form>
           </section>

@@ -200,9 +200,9 @@ export default function Dashboard() {
     <div className="shell">
       <aside className="sidebar">
         <div className="wordmark">
-          ld
+          b2b
           <span>
-            Lead Desk<small>OPERATIONS WORKSPACE</small>
+            Advance Lead System<small>B2B OPERATIONS</small>
           </span>
         </div>
         <nav>
@@ -260,7 +260,7 @@ export default function Dashboard() {
             <div>
               <p className="eyebrow">LEAD OPERATIONS</p>
               <h1>
-                {tab === "Overview" ? "Lead operations." : tab}
+                {tab === "Overview" ? "B2B lead operations." : tab}
               </h1>
               <p className="muted">
                 {tab === "Overview"

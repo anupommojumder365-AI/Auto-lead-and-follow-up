@@ -9,9 +9,9 @@ export default function Login() {
     <main className="login">
       <section className="login-story">
         <div className="wordmark">
-          ld<span>Lead Desk</span>
+          b2b<span>Advance Lead System</span>
         </div>
-        <p className="eyebrow">LEAD · OPERATIONS</p>
+        <p className="eyebrow">B2B · LEAD OPERATIONS</p>
         <h1>
           Good relationships.
           <br />

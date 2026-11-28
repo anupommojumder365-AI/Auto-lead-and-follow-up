@@ -1,4 +1,4 @@
-# Lead Desk
+# Advance B2B Lead and Follow-up System
 
 A custom, single-owner operations dashboard for an n8n lead-automation system. The interface uses olive green, ivory, copper, DM Sans and Instrument Serif. Responsive layouts cover desktop and mobile widths.
 

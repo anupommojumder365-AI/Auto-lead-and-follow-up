@@ -126,7 +126,6 @@ export default function Dashboard() {
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
-  const good = runs.filter((r: any) => r.status === "success").length;
   const leadTable = (
     <div className="table-wrap">
       <table>
@@ -310,7 +309,7 @@ export default function Dashboard() {
                     <span className="pill light">
                       {data
                         ? data.main.active
-                          ? "Published"
+                          ? "Enabled"
                           : "Paused"
                         : "Connection pending"}
                     </span>
@@ -338,7 +337,7 @@ export default function Dashboard() {
                           },
                           data.main.active
                             ? "Pause lead intake and the daily report schedule?"
-                            : "Publish the lead workflow and enable its triggers?",
+                            : "Enable lead processing and daily reports?",
                         )
                       }
                     >
@@ -348,8 +347,8 @@ export default function Dashboard() {
                         <Play size={16} />
                       )}{" "}
                       {data?.main.active
-                        ? "Pause workflow"
-                        : "Publish workflow"}
+                        ? "Pause automation"
+                        : "Enable automation"}
                     </button>
                   </div>
                 </section>
@@ -359,8 +358,8 @@ export default function Dashboard() {
                     <Clock size={18} />
                   </div>
                   <div className="pulse-value">
-                    {data ? good : "—"}
-                    <small>successful runs</small>
+                    {data ? incidents.length : "—"}
+                    <small>recent incidents</small>
                   </div>
                   <div className="run-bars" aria-label="Recent run results">
                     {runs
@@ -376,8 +375,8 @@ export default function Dashboard() {
                   </div>
                   <p className="muted">
                     {data
-                      ? `${runs.length} recent runs sampled`
-                      : "Awaiting live execution data"}
+                      ? "Based on the error audit sheet"
+                      : "Awaiting live audit data"}
                   </p>
                 </section>
               </div>
@@ -385,7 +384,7 @@ export default function Dashboard() {
                 <div>
                   <span>Qualified leads</span>
                   <strong>{data ? leads.length : "—"}</strong>
-                  <small>Recent execution sample</small>
+                  <small>Recent audit records</small>
                 </div>
                 <div>
                   <span>Ready for sales</span>
@@ -533,7 +532,8 @@ export default function Dashboard() {
               {!runs.length && (
                 <div className="empty">
                   <Workflow />
-                  <h3>No execution data available</h3>
+                  <h3>Native execution history is available in n8n</h3>
+                  <a href={`${data?.links?.n8nBase}/workflow/${data?.links?.mainWorkflowId}`} target="_blank" rel="noreferrer">Open workflow</a>
                 </div>
               )}
             </section>
@@ -545,27 +545,9 @@ export default function Dashboard() {
                   <ShieldAlert size={26} />
                   <h3>Global error coverage</h3>
                   <p>
-                    {data?.errors.active
-                      ? "Published and listening for uncaught failures"
-                      : "Handler status unavailable or paused"}
+                    Alert destinations can be configured in Settings. Handler status is available in n8n.
                   </p>
                 </div>
-                <button
-                  disabled={!data || busy}
-                  className="secondary"
-                  onClick={() =>
-                    action(
-                      "/api/control",
-                      {
-                        target: "errors",
-                        action: data.errors.active ? "deactivate" : "activate",
-                      },
-                      "Change global error handler availability? Pausing it stops automatic uncaught-failure alerts.",
-                    )
-                  }
-                >
-                  {data?.errors.active ? "Pause handler" : "Publish handler"}
-                </button>
               </section>
               <section className="panel">
                 <div className="section-heading">
@@ -588,14 +570,6 @@ export default function Dashboard() {
                         {time(e.timestamp)} · Execution {e.execution_id}
                       </small>
                     </div>
-                    <a
-                      className="secondary"
-                      target="_blank"
-                      rel="noreferrer"
-                      href={`${data.links.n8nBase}/workflow/${e.handlerWorkflowId}/executions/${e.handlerExecutionId}`}
-                    >
-                      Inspect
-                    </a>
                   </article>
                 ))}
                 {!incidents.length && (
@@ -621,7 +595,7 @@ export default function Dashboard() {
               <section className="panel form-panel">
                 <h3>Workflow preferences</h3>
                 <p className="muted">
-                  Saving briefly pauses and republishes an active workflow.
+                  Changes apply to new workflow executions.
                 </p>
                 {data && (
                   <form
@@ -638,7 +612,7 @@ export default function Dashboard() {
                           bookingUrl: f.get("bookingUrl"),
                           reportHour: Number(f.get("reportHour")),
                         },
-                        "Save these settings and republish the workflow?",
+                        "Save these workflow settings?",
                       );
                     }}
                   >
@@ -879,14 +853,6 @@ export default function Dashboard() {
             <a href={"mailto:" + selected.email} className="secondary">
               <Mail size={17} />
               {selected.email}
-            </a>
-            <a
-              target="_blank"
-              rel="noreferrer"
-              className="text-button"
-              href={`${data?.links?.n8nBase}/workflow/${data?.links?.mainWorkflowId}/executions/${selected.executionId}`}
-            >
-              View execution
             </a>
           </section>
         </div>

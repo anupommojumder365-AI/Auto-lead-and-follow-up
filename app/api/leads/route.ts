@@ -1,8 +1,11 @@
 import { requireAuth } from "@/lib/auth";
 import { baseUrl, json, failure } from "@/lib/n8n";
+import { gateway } from "@/lib/gateway";
 export async function POST(r: Request) {
   try {
     await requireAuth(r);
+    const state = await gateway('snapshot');
+    if (!state.main.active) throw new Error('Automation is paused. Enable it before submitting a lead.');
     const b = await r.json();
     if (
       typeof b.email !== "string" ||

@@ -441,7 +441,7 @@ export default function Dashboard() {
           {tab === "Prospects" && (
             <>
               <section className="panel form-panel">
-                <div className="section-heading"><div><h3>Find new businesses</h3><p>Search Google Maps via Apify. Runs use your Apify credits and may incur charges.</p></div></div>
+                <div className="section-heading"><div><h3>Find new businesses</h3><p>Search Google Maps via Apify; OpenStreetMap is used as a fallback if Apify fails. Apify runs may incur charges.</p></div></div>
                 <form onSubmit={async (e) => {
                   e.preventDefault();
                   const f = new FormData(e.currentTarget);
@@ -454,14 +454,15 @@ export default function Dashboard() {
                   </div>
                   <button className="primary" disabled={busy || !data?.main?.active}><Search size={16} /> {busy ? 'Starting…' : 'Start lead search'}</button>
                 </form>
-                <p className="footer-note">Search runs in the background. Refresh in about a minute; failures appear in the error desk. Prospects are saved for review, not automatically emailed.</p>
+                <p className="footer-note">Search runs in the background. Refresh in about a minute; failures appear in the error desk. New businesses with a usable website domain are added to HubSpot with a follow-up review task. Prospects are not automatically emailed.</p>
               </section>
               <section className="panel">
                 <div className="section-heading"><div><h3>Discovered prospects</h3><p>Latest 100 saved businesses</p></div><button className="secondary" onClick={refresh} disabled={loading}><RefreshCw size={16} /> Refresh</button></div>
                 <div className="table-wrap"><table><thead><tr><th>Business</th><th>Industry / location</th><th>Contact</th><th>Source</th><th>Found</th></tr></thead><tbody>
-                  {(data?.prospects || []).map((p: any) => <tr key={p.prospect_key}><td><strong>{p.business_name}</strong><small>{p.website || 'No website listed'}</small></td><td>{p.industry}<br /><small>{p.location}</small></td><td>{p.email || p.phone || 'Not available'}</td><td>{typeof p.source_url === 'string' && /^https:\/\//i.test(p.source_url) ? <a href={p.source_url} target="_blank" rel="noreferrer">View source</a> : '—'}</td><td>{time(p.discovered_at)}</td></tr>)}
+                  {(data?.prospects || []).map((p: any) => <tr key={p.prospect_key}><td><strong>{p.business_name}</strong><small>{p.website || 'No website listed'}</small></td><td>{p.industry}<br /><small>{p.location}</small></td><td>{p.email || p.phone || 'Not available'}</td><td>{p.source_name || 'Source'}<br />{typeof p.source_url === 'string' && /^https:\/\//i.test(p.source_url) ? <a href={p.source_url} target="_blank" rel="noreferrer">View source</a> : '—'}</td><td>{time(p.discovered_at)}</td></tr>)}
                 </tbody></table></div>
                 {!data?.prospects?.length && <div className="empty"><Search /><h3>No prospects yet</h3><p>Start a search to discover businesses.</p></div>}
+                <p className="footer-note">OpenStreetMap data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
               </section>
             </>
           )}

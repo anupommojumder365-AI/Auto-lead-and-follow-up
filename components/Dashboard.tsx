@@ -483,7 +483,7 @@ export default function Dashboard() {
                   <button className="primary" disabled={busy || searchRunning || !data?.main?.active}><Search size={16} /> {busy ? 'Starting…' : searchRunning ? 'Search in progress' : 'Start lead search'}</button>
                 </form>
                 {latestSearch && <div className={'search-status ' + (searchRunning ? 'is-running' : '')} role="status" aria-live="polite"><span className="search-indicator" /> <div><strong>{searchRunning ? (latestSearch.phase || 'Searching for prospects…') : latestSearch.status === 'completed' ? 'Search completed' : latestSearch.status === 'failed' ? 'Search failed' : 'Search status unconfirmed'}</strong><small>{latestSearch.industry} · {latestSearch.location} · Started {time(latestSearch.started_at)}{latestSearch.finished_at ? ` · Finished ${time(latestSearch.finished_at)}` : ''}</small></div></div>}
-                {latestSearch && <p className="footer-note">{(data?.prospects||[]).filter((p:any)=>p.search_id===latestSearch.search_id).length} currently displayed prospects attributed to this search. An exact duplicate count is not available.</p>}
+                {latestSearch && <p className="footer-note">{latestSearch.found_count == null ? 'Counts are unavailable for this older search.' : `${latestSearch.found_count} found · ${latestSearch.new_count} new · ${latestSearch.duplicate_count} already saved or repeated in this result.`} Counts compare prospect keys at processing time.</p>}
                 <p className="footer-note">Status refreshes automatically. An unconfirmed status means the result could not be verified; check n8n. New businesses with a usable website domain may be added to HubSpot with a follow-up review task. No email is sent without approval.</p>
               </section>
               <section className="panel">
@@ -517,6 +517,7 @@ export default function Dashboard() {
                   <Mail size={20} />
                   <div style={{flex: 1, minWidth: 0}}>
                     <h4>{draft.business_name || 'Prospect'} · {draft.state}</h4>
+                    {draft.state === 'sent' && <p><strong>Reply:</strong> {draft.reply?.reply_message_id ? `Received ${time(draft.reply.received_at)}` : draft.reply?.checked_at ? `No reply found · checked ${time(draft.reply.checked_at)}` : 'Not checked yet'}</p>}
                     <p><strong>To:</strong> {draft.recipient}</p>
                     <p><strong>Subject:</strong> {draft.subject}</p>
                     <p style={{whiteSpace:'pre-wrap', overflowWrap:'anywhere'}}>{draft.body}</p>

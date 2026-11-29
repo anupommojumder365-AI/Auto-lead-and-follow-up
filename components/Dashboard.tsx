@@ -130,8 +130,10 @@ export default function Dashboard() {
     runs = data?.runs || [],
     incidents = data?.incidents || [];
   const searchRuns = data?.searchRuns || [];
-  const latestSearch = searchRuns[0];
-  const searchRunning = latestSearch?.status === 'running' && Date.now() - new Date(latestSearch.started_at).getTime() < 600000;
+  // A different search may finish while another one is still running.
+  const activeSearch = searchRuns.find((r: any) => r.status === 'running' && Date.now() - new Date(r.started_at).getTime() < 600000);
+  const latestSearch = activeSearch || searchRuns[0];
+  const searchRunning = Boolean(activeSearch);
   const contacts = [
     ...leads.map((l: any) => ({ id: `lead:${l.lead_id}`, kind:'lead', key:l.lead_id, name:l.full_name || l.company_name || l.email, email:l.email || '' })),
     ...(data?.prospects || []).map((p: any) => ({ id:`prospect:${p.prospect_key}`, kind:'prospect', key:p.prospect_key, name:p.business_name, email:p.email || '' })),
@@ -320,7 +322,7 @@ export default function Dashboard() {
           {tab === "Overview" && (
             <>
               <section className="panel activity-panel">
-                <div className="section-heading"><div><h3>Today’s activity</h3><p>Live updates every 15 seconds · Bangladesh time</p></div><span className="activity-live">● LIVE</span></div>
+                <div className="section-heading"><div><h3>Today’s activity</h3><p>Updates every 15 seconds · Bangladesh time{data?.updatedAt ? ` · Last updated ${time(data.updatedAt)}` : ''}</p></div><span className="activity-live">{error ? '● CONNECTION ISSUE' : data ? '● LIVE' : '● CONNECTING'}</span></div>
                 <div className="activity-totals"><div><strong>{data?.activity?.leads ?? '—'}</strong><span>Qualified leads recorded</span></div><div><strong>{data?.activity?.prospects ?? '—'}</strong><span>New prospects saved</span></div></div>
                 {data?.activity?.bins && <div className="activity-chart" aria-label="Hourly qualified leads and new prospects today">{data.activity.bins.map((b:any) => { const max = Math.max(1, ...data.activity.bins.map((x:any) => Math.max(x.leads, x.prospects))); return <div className="activity-hour" key={b.hour} title={`${String(b.hour).padStart(2,'0')}:00 — ${b.leads} leads, ${b.prospects} prospects`}><div className="activity-bars"><i style={{height:`${b.leads/max*100}%`}} /><i style={{height:`${b.prospects/max*100}%`}} /></div><small>{b.hour % 4 === 0 ? String(b.hour).padStart(2,'0') : ''}</small></div>; })}</div>}
                 <div className="activity-legend"><span>● Qualified leads</span><span>● New prospects</span><small>Counts use audit records and first saved prospect timestamps.</small></div>
@@ -474,7 +476,7 @@ export default function Dashboard() {
                     <label>Location<input name="location" placeholder="Dhaka, Bangladesh" defaultValue="Dhaka, Bangladesh" maxLength={100} required /></label>
                     <label>Maximum results<select name="limit" defaultValue="20"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></label>
                   </div>
-                  <button className="primary" disabled={busy || !data?.main?.active}><Search size={16} /> {busy ? 'Starting…' : 'Start lead search'}</button>
+                  <button className="primary" disabled={busy || searchRunning || !data?.main?.active}><Search size={16} /> {busy ? 'Starting…' : searchRunning ? 'Search in progress' : 'Start lead search'}</button>
                 </form>
                 {latestSearch && <div className={'search-status ' + (searchRunning ? 'is-running' : '')} role="status" aria-live="polite"><span className="search-indicator" /> <div><strong>{searchRunning ? 'Searching for prospects…' : latestSearch.status === 'completed' ? 'Search completed' : latestSearch.status === 'failed' ? 'Search failed' : 'Search status unconfirmed'}</strong><small>{latestSearch.industry} · {latestSearch.location} · Started {time(latestSearch.started_at)}{latestSearch.finished_at ? ` · Finished ${time(latestSearch.finished_at)}` : ''}</small></div></div>}
                 <p className="footer-note">Status refreshes automatically. An unconfirmed status means the result could not be verified; check n8n. New businesses with a usable website domain may be added to HubSpot with a follow-up review task. No email is sent without approval.</p>

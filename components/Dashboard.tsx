@@ -58,7 +58,11 @@ export default function Dashboard() {
     [query, setQuery] = useState(""),
     [tier, setTier] = useState("All"),
     [modal, setModal] = useState(false),
-    [selected, setSelected] = useState<any>(null);
+    [selected, setSelected] = useState<any>(null),
+    [contact, setContact] = useState(''),
+    [recipient, setRecipient] = useState(''),
+    [subject, setSubject] = useState(''),
+    [message, setMessage] = useState('');
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -72,6 +76,10 @@ export default function Dashboard() {
   }, []);
   useEffect(() => {
     refresh();
+  }, [refresh]);
+  useEffect(() => {
+    const timer = window.setInterval(refresh, 15000);
+    return () => window.clearInterval(timer);
   }, [refresh]);
   useEffect(() => {
     if (!modal && !selected) return;
@@ -121,6 +129,13 @@ export default function Dashboard() {
   const leads = data?.leads || [],
     runs = data?.runs || [],
     incidents = data?.incidents || [];
+  const searchRuns = data?.searchRuns || [];
+  const latestSearch = searchRuns[0];
+  const searchRunning = latestSearch?.status === 'running' && Date.now() - new Date(latestSearch.started_at).getTime() < 600000;
+  const contacts = [
+    ...leads.map((l: any) => ({ id: `lead:${l.lead_id}`, kind:'lead', key:l.lead_id, name:l.full_name || l.company_name || l.email, email:l.email || '' })),
+    ...(data?.prospects || []).map((p: any) => ({ id:`prospect:${p.prospect_key}`, kind:'prospect', key:p.prospect_key, name:p.business_name, email:p.email || '' })),
+  ];
   const filtered = leads.filter(
     (l: any) =>
       (tier === "All" || l.lead_tier === tier) &&
@@ -304,6 +319,12 @@ export default function Dashboard() {
           ))}
           {tab === "Overview" && (
             <>
+              <section className="panel activity-panel">
+                <div className="section-heading"><div><h3>Today’s activity</h3><p>Live updates every 15 seconds · Bangladesh time</p></div><span className="activity-live">● LIVE</span></div>
+                <div className="activity-totals"><div><strong>{data?.activity?.leads ?? '—'}</strong><span>Qualified leads recorded</span></div><div><strong>{data?.activity?.prospects ?? '—'}</strong><span>New prospects saved</span></div></div>
+                {data?.activity?.bins && <div className="activity-chart" aria-label="Hourly qualified leads and new prospects today">{data.activity.bins.map((b:any) => { const max = Math.max(1, ...data.activity.bins.map((x:any) => Math.max(x.leads, x.prospects))); return <div className="activity-hour" key={b.hour} title={`${String(b.hour).padStart(2,'0')}:00 — ${b.leads} leads, ${b.prospects} prospects`}><div className="activity-bars"><i style={{height:`${b.leads/max*100}%`}} /><i style={{height:`${b.prospects/max*100}%`}} /></div><small>{b.hour % 4 === 0 ? String(b.hour).padStart(2,'0') : ''}</small></div>; })}</div>}
+                <div className="activity-legend"><span>● Qualified leads</span><span>● New prospects</span><small>Counts use audit records and first saved prospect timestamps.</small></div>
+              </section>
               <div className="overview-grid">
                 <section className="hero">
                   <div className="hero-top">
@@ -455,7 +476,8 @@ export default function Dashboard() {
                   </div>
                   <button className="primary" disabled={busy || !data?.main?.active}><Search size={16} /> {busy ? 'Starting…' : 'Start lead search'}</button>
                 </form>
-                <p className="footer-note">Search runs in the background. Refresh in about a minute; failures appear in the error desk. New businesses with a usable website domain are added to HubSpot with a follow-up review task. Prospects are not automatically emailed.</p>
+                {latestSearch && <div className={'search-status ' + (searchRunning ? 'is-running' : '')} role="status" aria-live="polite"><span className="search-indicator" /> <div><strong>{searchRunning ? 'Searching for prospects…' : latestSearch.status === 'completed' ? 'Search completed' : latestSearch.status === 'failed' ? 'Search failed' : 'Search status unconfirmed'}</strong><small>{latestSearch.industry} · {latestSearch.location} · Started {time(latestSearch.started_at)}{latestSearch.finished_at ? ` · Finished ${time(latestSearch.finished_at)}` : ''}</small></div></div>}
+                <p className="footer-note">Status refreshes automatically. An unconfirmed status means the result could not be verified; check n8n. New businesses with a usable website domain may be added to HubSpot with a follow-up review task. No email is sent without approval.</p>
               </section>
               <section className="panel">
                 <div className="section-heading"><div><h3>Discovered prospects</h3><p>Latest 100 saved businesses</p></div><button className="secondary" onClick={refresh} disabled={loading}><RefreshCw size={16} /> Refresh</button></div>
@@ -470,6 +492,14 @@ export default function Dashboard() {
           {tab === "Email approvals" && (
             <section className="panel">
               <div className="section-heading"><div><h3>Review follow-up emails</h3><p>Each email is sent only after you review and approve that exact draft.</p></div><button className="secondary" disabled={loading} onClick={refresh}><RefreshCw size={16} /> Refresh</button></div>
+              <form className="compose-form" onSubmit={async e => { e.preventDefault(); const target=contacts.find((c:any)=>c.id===contact); if (!target) return; const ok=await action('/api/compose-email',{kind:target.kind,key:target.key,recipient,subject,body:message},'Create this draft for review? No email will be sent yet.'); if(ok){setSubject('');setMessage('');} }}>
+                <h4>Write a personal follow-up</h4><p>Select one person or business, customize the message, then review the created draft below.</p>
+                <label>Lead or prospect<select required value={contact} onChange={e=>{setContact(e.target.value);setRecipient(contacts.find((c:any)=>c.id===e.target.value)?.email || '');}}><option value="">Choose a contact</option>{contacts.map((c:any)=><option key={c.id} value={c.id}>{c.kind === 'lead' ? 'Lead' : 'Prospect'} · {c.name || 'Unnamed'}{c.email ? ` · ${c.email}` : ''}</option>)}</select></label>
+                <label>Recipient email<input required type="email" value={recipient} maxLength={254} onChange={e=>setRecipient(e.target.value)} placeholder="Enter or confirm the recipient’s email" /></label>
+                <label>Subject<input required value={subject} maxLength={200} onChange={e=>setSubject(e.target.value)} /></label>
+                <label>Message<textarea required value={message} maxLength={5000} rows={7} onChange={e=>setMessage(e.target.value)} /></label>
+                <button className="primary" disabled={busy || !contact}>Create draft for review</button><small>Creating a draft does not send an email. Approve the exact draft below to send it.</small>
+              </form>
               <p className="footer-note">Review recipient and content carefully. Honor opt-outs and replies before approving; automatic suppression is not configured.</p>
               {(data?.approvals || []).map((draft: any) => (
                 <article className="incident" key={draft.draft_id}>

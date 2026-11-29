@@ -1089,3 +1089,29 @@ select:focus {
     animation: none;
   }
 }
+.activity-panel { margin-bottom: 24px; }
+.activity-live { font-size: 11px; letter-spacing: .1em; color: #607a34; font-weight: 700; }
+.activity-totals { display: flex; gap: 48px; margin: 20px 0; }
+.activity-totals div { display: grid; gap: 4px; }
+.activity-totals strong { font-size: 30px; }
+.activity-totals span, .activity-legend, .search-status small { font-size: 12px; color: #73776d; }
+.activity-chart { display: flex; gap: 5px; height: 135px; border-bottom: 1px solid #dce0d2; }
+.activity-hour { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: center; }
+.activity-bars { height: 112px; display: flex; align-items: end; justify-content: center; gap: 2px; }
+.activity-bars i { width: 40%; background: #718548; border-radius: 3px 3px 0 0; }
+.activity-bars i + i { background: #cb8b58; }
+.activity-hour small { font-size: 10px; color: #777; margin-top: 5px; }
+.activity-legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; }
+.activity-legend span:first-child { color: #718548; }
+.activity-legend span:nth-child(2) { color: #b57443; }
+.search-status { margin-top: 20px; display: flex; align-items: center; gap: 12px; background: #f1f4e8; padding: 14px; border-radius: 10px; }
+.search-status div { display: grid; gap: 4px; }
+.search-indicator { width: 12px; height: 12px; border-radius: 50%; background: #7e886e; flex: none; }
+.is-running .search-indicator { background: #6b8a34; animation: search-pulse 1.4s ease-in-out infinite; }
+@keyframes search-pulse { 50% { box-shadow: 0 0 0 9px rgba(107,138,52,.16); transform: scale(1.15); } }
+.compose-form { display: grid; gap: 12px; margin: 20px 0 28px; padding: 20px; background: #f5f6ef; border-radius: 12px; }
+.compose-form h4, .compose-form p { margin: 0; }
+.compose-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.compose-form input, .compose-form select, .compose-form textarea { width: 100%; padding: 10px; border: 1px solid #d5d9ca; border-radius: 6px; background: white; color: #283021; font: inherit; }
+.compose-form button { justify-self: start; }
+@media (prefers-reduced-motion: reduce) { .is-running .search-indicator { animation: none; } }

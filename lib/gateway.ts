@@ -1,4 +1,4 @@
-export async function gateway(path: 'snapshot' | 'settings' | 'control' | 'search' | 'approve-email' | 'compose-email', body?: unknown) {
+export async function gateway(path: 'snapshot' | 'settings' | 'control' | 'search' | 'approve-email' | 'compose-email' | 'pipeline' | 'suppression', body?: unknown) {
   const base = process.env.N8N_BASE_URL;
   const secret = process.env.N8N_GATEWAY_SECRET;
   if (!base || !secret) throw new Error('Dashboard gateway is not configured.');

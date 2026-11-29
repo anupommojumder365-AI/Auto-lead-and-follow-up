@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
+import Operations from './Operations';
 import {
   LayoutDashboard,
   Users,
@@ -23,6 +24,7 @@ const tabs = [
   ["Overview", LayoutDashboard],
   ["Lead register", Users],
   ["Prospects", Search],
+  ["Pipeline", Users],
   ["Email approvals", Mail],
   ["Executions", Workflow],
   ["Error desk", ShieldAlert],
@@ -62,7 +64,9 @@ export default function Dashboard() {
     [contact, setContact] = useState(''),
     [recipient, setRecipient] = useState(''),
     [subject, setSubject] = useState(''),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState(''),
+    [suppressionEmail, setSuppressionEmail] = useState(''),
+    [suppressionReason, setSuppressionReason] = useState('');
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -479,6 +483,7 @@ export default function Dashboard() {
                   <button className="primary" disabled={busy || searchRunning || !data?.main?.active}><Search size={16} /> {busy ? 'Starting…' : searchRunning ? 'Search in progress' : 'Start lead search'}</button>
                 </form>
                 {latestSearch && <div className={'search-status ' + (searchRunning ? 'is-running' : '')} role="status" aria-live="polite"><span className="search-indicator" /> <div><strong>{searchRunning ? 'Searching for prospects…' : latestSearch.status === 'completed' ? 'Search completed' : latestSearch.status === 'failed' ? 'Search failed' : 'Search status unconfirmed'}</strong><small>{latestSearch.industry} · {latestSearch.location} · Started {time(latestSearch.started_at)}{latestSearch.finished_at ? ` · Finished ${time(latestSearch.finished_at)}` : ''}</small></div></div>}
+                {latestSearch && <p className="footer-note">{(data?.prospects||[]).filter((p:any)=>p.search_id===latestSearch.search_id).length} currently displayed prospects attributed to this search. The workflow does not yet report per-stage progress or an exact duplicate count.</p>}
                 <p className="footer-note">Status refreshes automatically. An unconfirmed status means the result could not be verified; check n8n. New businesses with a usable website domain may be added to HubSpot with a follow-up review task. No email is sent without approval.</p>
               </section>
               <section className="panel">
@@ -491,18 +496,22 @@ export default function Dashboard() {
               </section>
             </>
           )}
+          {tab === "Pipeline" && <Operations data={data} action={action} busy={busy} />}
           {tab === "Email approvals" && (
             <section className="panel">
               <div className="section-heading"><div><h3>Review follow-up emails</h3><p>Each email is sent only after you review and approve that exact draft.</p></div><button className="secondary" disabled={loading} onClick={refresh}><RefreshCw size={16} /> Refresh</button></div>
               <form className="compose-form" onSubmit={async e => { e.preventDefault(); const target=contacts.find((c:any)=>c.id===contact); if (!target) return; const ok=await action('/api/compose-email',{kind:target.kind,key:target.key,recipient,subject,body:message},'Create this draft for review? No email will be sent yet.'); if(ok){setSubject('');setMessage('');} }}>
                 <h4>Write a personal follow-up</h4><p>Select one person or business, customize the message, then review the created draft below.</p>
+                <label>Starter template<select defaultValue="" onChange={e=>{if(e.target.value==='intro'){setSubject('A quick introduction');setMessage('Hello,\n\nI came across your business and wanted to introduce our services. Would you be open to a brief conversation?\n\nBest regards');}else if(e.target.value==='followup'){setSubject('Following up');setMessage('Hello,\n\nI wanted to follow up on my previous message. Please let me know if a short conversation would be useful.\n\nBest regards');}}}><option value="">Start from scratch</option><option value="intro">Introduction</option><option value="followup">Follow-up</option></select></label>
                 <label>Lead or prospect<select required value={contact} onChange={e=>{setContact(e.target.value);setRecipient(contacts.find((c:any)=>c.id===e.target.value)?.email || '');}}><option value="">Choose a contact</option>{contacts.map((c:any)=><option key={c.id} value={c.id}>{c.kind === 'lead' ? 'Lead' : 'Prospect'} · {c.name || 'Unnamed'}{c.email ? ` · ${c.email}` : ''}</option>)}</select></label>
                 <label>Recipient email<input required type="email" value={recipient} maxLength={254} onChange={e=>setRecipient(e.target.value)} placeholder="Enter or confirm the recipient’s email" /></label>
                 <label>Subject<input required value={subject} maxLength={200} onChange={e=>setSubject(e.target.value)} /></label>
                 <label>Message<textarea required value={message} maxLength={5000} rows={7} onChange={e=>setMessage(e.target.value)} /></label>
                 <button className="primary" disabled={busy || !contact}>Create draft for review</button><small>Creating a draft does not send an email. Approve the exact draft below to send it.</small>
               </form>
-              <p className="footer-note">Review recipient and content carefully. Honor opt-outs and replies before approving; automatic suppression is not configured.</p>
+              <form className="compose-form" onSubmit={async e=>{e.preventDefault();const ok=await action('/api/suppression',{email:suppressionEmail,reason:suppressionReason,active:true},'Block this recipient from approved follow-up emails?');if(ok){setSuppressionEmail('');setSuppressionReason('');}}}><h4>Do-not-contact list</h4><p>Blocked addresses cannot be sent approved follow-up drafts. Add opt-outs or replies manually.</p><label>Email<input type="email" required maxLength={254} value={suppressionEmail} onChange={e=>setSuppressionEmail(e.target.value)} /></label><label>Reason<input maxLength={250} value={suppressionReason} onChange={e=>setSuppressionReason(e.target.value)} placeholder="For example: requested no further email" /></label><button className="secondary" disabled={busy}>Block recipient</button></form>
+              {(data?.suppressions||[]).filter((s:any)=>s.active).map((s:any)=><div className="ops-suppression" key={s.email}><span>{s.email} · {s.reason||'Blocked'}</span><button className="secondary" disabled={busy} onClick={()=>action('/api/suppression',{email:s.email,reason:s.reason||'',active:false},`Remove ${s.email} from the do-not-contact list?`)}>Unblock</button></div>)}
+              <p className="footer-note">Before sending, the system checks Gmail for possible opt-out phrases and messages received after a previous tracked follow-up. This is a safeguard, not complete reply or unsubscribe detection; review the conversation and add opt-outs to the list.</p>
               {(data?.approvals || []).map((draft: any) => (
                 <article className="incident" key={draft.draft_id}>
                   <Mail size={20} />
